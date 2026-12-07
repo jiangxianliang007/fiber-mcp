@@ -73,7 +73,7 @@ FIBER_MCP_TOKEN=$(openssl rand -hex 32) &&
 
 分页工具的 `limit` 范围是 1–100，默认为 15。使用同一节点和查询条件，将 `last_cursor` 传给下一次调用的 `after`。空列表表示没有更多记录。支付结果省略 preimage 和自定义记录。上游响应限制为 1 MiB，超过时可缩小分页大小或按对端公钥筛选通道。
 
-RPC 定义参考 [Fiber v0.9.1](https://github.com/nervosnetwork/fiber/blob/v0.9.1/crates/fiber-lib/src/rpc/README.md) 和 [Fiber v0.11.0-rc2](https://github.com/nervosnetwork/fiber/blob/v0.11.0-rc2/crates/fiber-lib/src/rpc/README.md)。
+RPC 定义参考 [Fiber v0.11.0-rc2（预发布）](https://github.com/nervosnetwork/fiber/blob/v0.11.0-rc2/crates/fiber-lib/src/rpc/README.md)。
 
 ## 健康检查和 Prometheus
 
