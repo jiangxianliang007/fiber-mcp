@@ -37,17 +37,15 @@ func testConfig(t *testing.T, upstream string) Config {
 nodes:
   - name: mainnet-public-1
     network: mainnet
+    role: public
     aliases: [fiber-mainnet-1]
     rpc_url: %s/main
     token_env: FIBER_TEST_UPSTREAM_TOKEN
   - name: testnet-bootnode-1
-    network: testnet
     rpc_url: %s/test
   - name: redirect
-    network: testnet
     rpc_url: %s/redirect
   - name: unavailable
-    network: testnet
     rpc_url: %s/unavailable
 `, upstream, upstream, upstream, upstream)), func(string) string { return upstreamToken })
 	if err != nil {
@@ -166,8 +164,7 @@ func TestStreamableHTTPDiagnostics(t *testing.T) {
 	}
 
 	discovery := output(call("list_nodes", nil))
-	if !strings.Contains(discovery, `"fiber-mainnet-1"`) ||
-		strings.Contains(discovery, upstream.URL) || strings.Contains(discovery, upstreamToken) {
+	if discovery != `{"nodes":[{"name":"mainnet-public-1"},{"name":"testnet-bootnode-1"},{"name":"redirect"},{"name":"unavailable"}]}` {
 		t.Fatalf("unexpected discovery result %s", discovery)
 	}
 
@@ -200,6 +197,13 @@ func TestStreamableHTTPDiagnostics(t *testing.T) {
 		got := output(call(string(tc.method), tc.args))
 		if !strings.Contains(got, tc.want) || strings.Contains(got, tc.redacted) {
 			t.Fatalf("%s returned %s", tc.method, got)
+		}
+		name := tc.args["node"].(string)
+		if name == "fiber-mainnet-1" {
+			name = "mainnet-public-1"
+		}
+		if !strings.Contains(got, fmt.Sprintf(`"node":{"name":%q}`, name)) {
+			t.Fatalf("%s returned unexpected node metadata: %s", tc.method, got)
 		}
 		select {
 		case req := <-calls:
@@ -268,7 +272,6 @@ nodes:
     rpc_url: http://127.0.0.1:8227
     token_env: FIBER_ONE_TOKEN
   - name: duplicate
-    network: testnet
     rpc_url: http://127.0.0.1:9227
 `
 	for _, tc := range []struct{ token, want string }{

@@ -21,7 +21,7 @@ var (
 )
 
 type nodeArgs struct {
-	Node string `json:"node" jsonschema:"Configured node name or alias from list_nodes"`
+	Node string `json:"node" jsonschema:"Configured node name from list_nodes"`
 }
 
 type channelArgs struct {
@@ -98,7 +98,7 @@ func (d *diagnostics) register(server *mcp.Server) {
 	type nodeList struct {
 		Nodes []NodeInfo `json:"nodes"`
 	}
-	addTool(server, "list_nodes", "List configured Fiber nodes and their aliases, networks, and roles.", func(_ context.Context, _ struct{}) (nodeList, error) {
+	addTool(server, "list_nodes", "List the names of configured Fiber nodes.", func(_ context.Context, _ struct{}) (nodeList, error) {
 		result := nodeList{Nodes: make([]NodeInfo, 0, len(d.rpc.config.Nodes))}
 		for _, node := range d.rpc.config.Nodes {
 			result.Nodes = append(result.Nodes, node.NodeInfo)

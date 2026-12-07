@@ -3,14 +3,9 @@ rpc_timeout: 5s
 
 nodes:
   - name: mainnet-public-1
-    network: mainnet
-    role: public
-    aliases: [fiber-mainnet-1]
     rpc_url: http://127.0.0.1:8227
     # token_env: FIBER_MAINNET_PUBLIC_1_TOKEN
 
   - name: testnet-bootnode-1
-    network: testnet
-    role: bootnode
     rpc_url: https://testnet-fiber.example.com/rpc
     # token_env: FIBER_TESTNET_BOOTNODE_1_TOKEN

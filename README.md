@@ -15,14 +15,11 @@ listen: "127.0.0.1:8765"
 rpc_timeout: 5s
 nodes:
   - name: mainnet-public-1
-    network: mainnet
-    role: public
-    aliases: [fiber-mainnet-1]
     rpc_url: https://fiber-mainnet-1.example.com/rpc
     token_env: FIBER_MAINNET_PUBLIC_1_TOKEN
 ```
 
-`name` 是规范名称，建议与 Grafana、Loki 和 Prometheus 的节点标识统一。`aliases` 可选，全部名称和别名必须唯一。每条配置应指向一台确定的 Fiber 节点。如果节点共享反向代理域名，请给每台节点配置独立的上游路径。
+`name` 必须唯一，`rpc_url` 填写对应节点的 RPC 地址。启用 Biscuit 的节点添加 `token_env`。每条配置应指向一台确定的 Fiber 节点。如果节点共享反向代理域名，请给每台节点配置独立的上游路径。
 
 通过环境变量 `FIBER_MCP_TOKEN` 设置 MCP 入口的 Bearer token。启用了 Biscuit 的上游从对应的 `token_env` 读取 token，并用 `Authorization: Bearer` 调用上游 RPC。按实际使用的工具配置 Fiber 的 `node`、`peers`、`channels`、`graph`、`payments` 和 `invoices` 只读权限。
 
@@ -48,11 +45,11 @@ Compose 将宿主机入口绑定到 `127.0.0.1:8765`。容器里的 `127.0.0.1` 
 
 将客户端的传输方式设为 **Streamable HTTP**，URL 设为 `http://127.0.0.1:8765/mcp`，并通过请求头 `Authorization: Bearer <FIBER_MCP_TOKEN>` 传入 token。
 
-先调用 `list_nodes` 查找节点，再调用 `node_info({"node":"mainnet-public-1"})`。上游查询结果中的 `node` 返回规范名称、网络和角色，便于与日志对照。节点发现仅返回运维标识。
+先调用 `list_nodes` 查找节点，再调用 `node_info({"node":"mainnet-public-1"})`。节点发现和查询结果里的节点信息仅包含 `name`。
 
 | 工具 | 用途 |
 | --- | --- |
-| `list_nodes` | 查看配置的节点和别名 |
+| `list_nodes` | 查看已配置的节点名称 |
 | `node_info` | 检查 RPC 响应，查看版本、公钥和特性 |
 | `list_peers` | 查看已连接的对端 |
 | `list_channels` | 查看本地通道，支持对端公钥及待开通、已关闭状态筛选 |

@@ -20,10 +20,7 @@ var (
 )
 
 type NodeInfo struct {
-	Name    string   `json:"name" yaml:"name" jsonschema:"Canonical node name"`
-	Network string   `json:"network" yaml:"network"`
-	Role    string   `json:"role,omitempty" yaml:"role"`
-	Aliases []string `json:"aliases,omitempty" yaml:"aliases"`
+	Name string `json:"name" yaml:"name" jsonschema:"Configured node name"`
 }
 
 type node struct {
@@ -31,6 +28,11 @@ type node struct {
 	RPCURL   string `yaml:"rpc_url"`
 	TokenEnv string `yaml:"token_env"`
 	token    string
+
+	// Accept fields from existing configs while exposing only Name to clients.
+	LegacyNetwork string   `yaml:"network"`
+	LegacyRole    string   `yaml:"role"`
+	LegacyAliases []string `yaml:"aliases"`
 }
 
 type Config struct {
@@ -63,7 +65,7 @@ func LoadConfig(reader io.Reader, lookupEnv func(string) string) (Config, error)
 	config.names = make(map[string]int)
 	for index := range config.Nodes {
 		entry := &config.Nodes[index]
-		for _, name := range append([]string{entry.Name}, entry.Aliases...) {
+		for _, name := range append([]string{entry.Name}, entry.LegacyAliases...) {
 			if !nodeName.MatchString(name) {
 				return Config{}, fmt.Errorf("invalid node name or alias at nodes[%d]", index)
 			}
@@ -71,9 +73,6 @@ func LoadConfig(reader io.Reader, lookupEnv func(string) string) (Config, error)
 				return Config{}, fmt.Errorf("duplicate node name or alias %q", name)
 			}
 			config.names[name] = index
-		}
-		if entry.Network == "" {
-			return Config{}, fmt.Errorf("node %q requires a network", entry.Name)
 		}
 		upstream, err := url.Parse(entry.RPCURL)
 		if err != nil || (upstream.Scheme != "http" && upstream.Scheme != "https") ||

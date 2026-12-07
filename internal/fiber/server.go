@@ -19,7 +19,7 @@ func NewHandler(config Config, token string) (http.Handler, error) {
 	registry := prometheus.NewRegistry()
 	diagnostics := newDiagnostics(config, registry)
 	server := mcp.NewServer(&mcp.Implementation{Name: "fiber-mcp", Version: "0.1.0"}, &mcp.ServerOptions{
-		Instructions: "Call list_nodes to find a configured node. Specify its name or alias in every diagnostic query.",
+		Instructions: "Call list_nodes to find a configured node. Specify its name in every diagnostic query.",
 	})
 	diagnostics.register(server)
 	stream := mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return server }, &mcp.StreamableHTTPOptions{
