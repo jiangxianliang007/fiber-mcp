@@ -41,8 +41,10 @@ nodes:
 如果配置了上游 Biscuit，将对应的环境变量加到 `.env`。节点的 `rpc_url` 填容器可访问的地址。
 
 ```bash
-docker compose up -d --build
+docker compose up -d --pull always
 ```
+
+Compose 默认使用 `ghcr.io/jiangxianliang007/fiber-mcp:latest`。如需固定版本，在 `.env` 设置 `FIBER_MCP_IMAGE` 为带版本标签的完整镜像地址。
 
 ### 本机编译
 
@@ -92,6 +94,14 @@ scrape_configs:
 ```
 
 `fiber_mcp_rpc_requests_total` 按节点、RPC 方法和结果计数。 `fiber_mcp_rpc_duration_seconds` 记录耗时。按 Prometheus 所在网络换成实际的可达目标地址。
+
+## 镜像发布
+
+发布 GitHub Release 时，Actions 会检查 Go 源码、依赖文件、`Dockerfile` 和 `.dockerignore`。首次发布会构建镜像，之后只有这些构建输入变化才重新构建。README、Compose 和 Go 测试文件的单独变更会跳过镜像发布。
+
+镜像支持 `linux/amd64` 和 `linux/arm64`。有构建时会推送 Release 版本标签，正式发布更新 `latest`，预发布更新 `prerelease`。无构建的 Release 继续使用上一版镜像。
+
+首次推送到 GHCR 后，如需匿名拉取，在 GitHub Packages 中把镜像设为 Public。
 
 ## 测试
 

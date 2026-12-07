@@ -1,6 +1,6 @@
 services:
   fiber-mcp:
-    build: .
+    image: ${FIBER_MCP_IMAGE:-ghcr.io/jiangxianliang007/fiber-mcp:latest}
     restart: unless-stopped
     env_file: .env
     command: ["-config", "/etc/fiber-mcp/config.yaml", "-listen", "0.0.0.0:8765"]

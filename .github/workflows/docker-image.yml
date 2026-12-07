@@ -1,0 +1,90 @@
+name: Publish Docker image
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: docker-image-${{ github.event.release.prerelease }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out release commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Log in to GitHub Container Registry
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+
+      - name: Check Docker build inputs
+        id: inputs
+        env:
+          PRERELEASE: ${{ github.event.release.prerelease }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ || "$RELEASE_TAG" == latest || "$RELEASE_TAG" == prerelease ]]; then
+            echo "The release tag must be a valid, non-reserved Docker tag." >&2
+            exit 1
+          fi
+
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          channel=latest
+          if [[ "$PRERELEASE" == true ]]; then
+            channel=prerelease
+          fi
+
+          fingerprint=$(git ls-files --stage -- .dockerignore Dockerfile go.mod go.sum cmd internal \
+            ':(exclude,glob)**/*_test.go' | sha256sum | cut -d ' ' -f 1)
+          errors=$(mktemp)
+          trap 'rm -f "$errors"' EXIT
+
+          if manifest=$(docker buildx imagetools inspect --raw "$image:$channel" 2>"$errors"); then
+            previous=$(jq -r '.annotations["io.github.fiber-mcp.build-inputs"] // ""' <<< "$manifest")
+            if [[ "$fingerprint" == "$previous" ]]; then
+              echo "Docker build inputs are unchanged for $image:$channel. Skipping publication."
+              exit 0
+            fi
+          elif ! grep -Eiq 'manifest unknown|name unknown|not found' "$errors"; then
+            cat "$errors" >&2
+            exit 1
+          fi
+
+          {
+            printf 'changed=true\n'
+            printf 'image=%s\n' "$image"
+            printf 'channel=%s\n' "$channel"
+            printf 'fingerprint=%s\n' "$fingerprint"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Build and publish Docker image
+        if: steps.inputs.outputs.changed == 'true'
+        env:
+          IMAGE: ${{ steps.inputs.outputs.image }}
+          CHANNEL: ${{ steps.inputs.outputs.channel }}
+          FINGERPRINT: ${{ steps.inputs.outputs.fingerprint }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          docker buildx create --driver docker-container --use
+          docker buildx build --push \
+            --platform linux/amd64,linux/arm64 \
+            --tag "$IMAGE:$RELEASE_TAG" \
+            --tag "$IMAGE:$CHANNEL" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --label "org.opencontainers.image.version=$RELEASE_TAG" \
+            --annotation "index:io.github.fiber-mcp.build-inputs=$FINGERPRINT" \
+            .
