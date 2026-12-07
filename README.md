@@ -1,6 +1,6 @@
 # Fiber MCP
 
-用于 Nervos Fiber 节点排障的只读 MCP 服务。使用 Go 和官方 MCP Go SDK，提供 Streamable HTTP。可与 `fiber-rpc-proxy` 并行部署验证。业务请求继续走原生 Fiber RPC。
+用于 Nervos Fiber 节点排障的只读 MCP 服务。使用 Go 和官方 MCP Go SDK，提供 Streamable HTTP。
 
 ## 节点配置
 
