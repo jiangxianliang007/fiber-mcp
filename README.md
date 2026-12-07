@@ -25,21 +25,35 @@ nodes:
 
 ## 启动
 
-使用 Go 1.25 或更新版本编译。为 MCP 进程注入入口 token 和配置引用的上游 token，然后启动。
+### Docker Compose
+
+首次部署时，运行以下命令生成入口 token 并写入 `.env`。已有 `.env` 时保留原文件。
 
 ```bash
-go build -o fiber-mcp ./cmd/fiber-mcp
-./fiber-mcp -config config.yaml
+(
+  umask 077
+  set -C
+  token=$(openssl rand -hex 32) &&
+    printf 'FIBER_MCP_TOKEN=%s\n' "$token" > .env
+)
 ```
 
-Docker Compose 部署时，复制 `.env.example` 为 `.env` 并填写 token。可用 `openssl rand -hex 32` 生成入口 token。
+如果配置了上游 Biscuit，将对应的环境变量加到 `.env`。节点的 `rpc_url` 填容器可访问的地址。
 
 ```bash
-cp .env.example .env
 docker compose up -d --build
 ```
 
-Compose 将宿主机入口绑定到 `127.0.0.1:8765`。容器里的 `127.0.0.1` 指向容器自身。使用其他容器名、内网 DNS 或内网地址连接 Fiber RPC。跨主机传输 token 时使用 HTTPS。远程访问 MCP 时，可通过 SSH 本地转发，或由内网 HTTPS 反向代理转发。
+### 本机编译
+
+推荐 Go 1.27.4，最低要求 Go 1.25。配置了上游 Biscuit 时，先导出对应的环境变量。
+
+```bash
+FIBER_MCP_TOKEN=$(openssl rand -hex 32) &&
+  export FIBER_MCP_TOKEN &&
+  go build -o fiber-mcp ./cmd/fiber-mcp &&
+  ./fiber-mcp -config config.yaml
+```
 
 ## MCP 客户端
 
