@@ -57,11 +57,43 @@ FIBER_MCP_TOKEN=$(openssl rand -hex 32) &&
   ./fiber-mcp -config config.yaml
 ```
 
-## MCP 客户端
+## 接入 AI Agent
 
-将客户端的传输方式设为 **Streamable HTTP**，URL 设为 `http://127.0.0.1:8765/mcp`，并通过请求头 `Authorization: Bearer <FIBER_MCP_TOKEN>` 传入 token。
+使用 **Streamable HTTP** 连接 `http://127.0.0.1:8765/mcp`，鉴权使用 `Authorization: Bearer <FIBER_MCP_TOKEN>`。客户端在其他主机或容器内运行时，填该客户端能访问的 MCP 地址。
 
-先调用 `list_nodes` 查找节点，再调用 `node_info({"node":"mainnet-public-1"})`。节点发现和查询结果里的节点信息仅包含 `name`。
+### Claude Code
+
+在要使用的项目目录运行以下命令。先在当前 Shell 中导出与服务端一致的 `FIBER_MCP_TOKEN`。
+
+```bash
+claude mcp add-json --scope local fiber-mcp \
+  '{"type":"http","url":"http://127.0.0.1:8765/mcp","headers":{"Authorization":"Bearer ${FIBER_MCP_TOKEN}"}}'
+claude mcp list
+```
+
+### Codex CLI
+
+在 `~/.codex/config.toml` 中加入以下配置，并在启动 Codex 的环境里设置 `FIBER_MCP_TOKEN`。
+
+```toml
+[mcp_servers.fiber_mcp]
+url = "http://127.0.0.1:8765/mcp"
+bearer_token_env_var = "FIBER_MCP_TOKEN"
+```
+
+### n8n
+
+将 **MCP Client Tool** 连接到 **AI Agent** 的工具端口。传输方式选 **Streamable HTTP**，在 **Endpoint** 填 MCP 地址，鉴权选 **Bearer Auth**，在凭证中填写 `FIBER_MCP_TOKEN` 的值。
+
+### 使用示例
+
+> 先调用 `list_nodes` 查看节点名称，再用 `node_info` 查询 `mainnet-public-1` 的 Fiber 版本和公钥。
+
+> 排查 `mainnet-public-1` 的通道开通问题。用 `list_peers` 查看当前连接的对端，再用 `list_channels` 查询 `only_pending=true` 的通道，列出通道 ID、状态和对端公钥。
+
+## 工具
+
+`list_nodes` 返回已配置的节点名称。调用其他工具时，用 `node` 指定其中一个名称。
 
 | 工具 | 用途 |
 | --- | --- |
@@ -94,17 +126,3 @@ scrape_configs:
 ```
 
 `fiber_mcp_rpc_requests_total` 按节点、RPC 方法和结果计数。 `fiber_mcp_rpc_duration_seconds` 记录耗时。按 Prometheus 所在网络换成实际的可达目标地址。
-
-## 镜像发布
-
-发布 GitHub Release 时，Actions 会检查 Go 源码、依赖文件、`Dockerfile` 和 `.dockerignore`。首次发布会构建镜像，之后只有这些构建输入变化才重新构建。README、Compose 和 Go 测试文件的单独变更会跳过镜像发布。
-
-镜像支持 `linux/amd64` 和 `linux/arm64`。有构建时会推送 Release 版本标签，正式发布更新 `latest`，预发布更新 `prerelease`。无构建的 Release 继续使用上一版镜像。
-
-首次推送到 GHCR 后，如需匿名拉取，在 GitHub Packages 中把镜像设为 Public。
-
-## 测试
-
-```bash
-go test ./...
-```
