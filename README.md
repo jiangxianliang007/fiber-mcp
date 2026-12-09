@@ -87,6 +87,21 @@ bearer_token_env_var = "FIBER_MCP_TOKEN"
 
 将 **MCP Client Tool** 连接到 **AI Agent** 的工具端口。传输方式选 **Streamable HTTP**，在 **Endpoint** 填 MCP 地址，鉴权选 **Bearer Auth**，在凭证中填写 `FIBER_MCP_TOKEN` 的值。
 
+### Multica
+
+在 Multica 智能体的 MCP 配置里，添加或编辑 `fiber-mcp`，选择 **可视化配置**。
+
+| 字段 | 填写内容 |
+| --- | --- |
+| 连接方式 | **Streamable HTTP** |
+| 服务地址 | Multica runner 能访问的 MCP 地址，以 `/mcp` 结尾。同一台机器上可用 `http://127.0.0.1:8765/mcp`。 |
+| HTTP 请求头名称（左侧） | `Authorization` |
+| HTTP 请求头值（右侧） | `Bearer <实际 token>` |
+
+从 Fiber MCP 服务端的 `.env` 取 `FIBER_MCP_TOKEN` 的值。填写时保留 `Bearer` 和后面的一个空格，把 `<实际 token>` 整段换成实际值。`Bearer` 填在右侧，左侧填 `Authorization`。
+
+保存后，在使用该智能体的新任务中输入「调用 `fiber-mcp` 的 `list_nodes`，列出节点名称和数量」。如果出现 `Dynamic Client Registration rejected (HTTP 404)`，先检查请求头名称、`Bearer` 前缀和 `/mcp` 地址。
+
 ### 使用示例
 
 > 先调用 `list_nodes` 查看节点名称，再用 `node_info` 查询 `mainnet-public-1` 的 Fiber 版本和公钥。
