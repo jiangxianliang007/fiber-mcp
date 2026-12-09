@@ -3,13 +3,14 @@ name: Publish Docker image
 on:
   release:
     types: [published]
+  workflow_dispatch:
 
 permissions:
   contents: read
   packages: write
 
 concurrency:
-  group: docker-image-${{ github.event.release.prerelease }}
+  group: docker-image-${{ github.event.release.prerelease && 'prerelease' || 'latest' }}
   cancel-in-progress: false
 
 defaults:
@@ -18,9 +19,10 @@ defaults:
 
 jobs:
   publish:
+    if: github.event_name == 'release' || github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
     steps:
-      - name: Check out release commit
+      - name: Check out source commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -36,6 +38,10 @@ jobs:
           PRERELEASE: ${{ github.event.release.prerelease }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            RELEASE_TAG="sha-${GITHUB_SHA:0:12}"
+          fi
+
           if [[ ! "$RELEASE_TAG" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ || "$RELEASE_TAG" == latest || "$RELEASE_TAG" == prerelease ]]; then
             echo "The release tag must be a valid, non-reserved Docker tag." >&2
             exit 1
@@ -49,22 +55,25 @@ jobs:
 
           fingerprint=$(git ls-files --stage -- .dockerignore Dockerfile go.mod go.sum cmd internal \
             ':(exclude,glob)**/*_test.go' | sha256sum | cut -d ' ' -f 1)
-          errors=$(mktemp)
-          trap 'rm -f "$errors"' EXIT
+          if [[ "$GITHUB_EVENT_NAME" == release ]]; then
+            errors=$(mktemp)
+            trap 'rm -f "$errors"' EXIT
 
-          if manifest=$(docker buildx imagetools inspect --raw "$image:$channel" 2>"$errors"); then
-            previous=$(jq -r '.annotations["io.github.fiber-mcp.build-inputs"] // ""' <<< "$manifest")
-            if [[ "$fingerprint" == "$previous" ]]; then
-              echo "Docker build inputs are unchanged for $image:$channel. Skipping publication."
-              exit 0
+            if manifest=$(docker buildx imagetools inspect --raw "$image:$channel" 2>"$errors"); then
+              previous=$(jq -r '.annotations["io.github.fiber-mcp.build-inputs"] // ""' <<< "$manifest")
+              if [[ "$fingerprint" == "$previous" ]]; then
+                echo "Docker build inputs are unchanged for $image:$channel. Skipping publication."
+                exit 0
+              fi
+            elif ! grep -Eiq 'manifest unknown|name unknown|not found' "$errors"; then
+              cat "$errors" >&2
+              exit 1
             fi
-          elif ! grep -Eiq 'manifest unknown|name unknown|not found' "$errors"; then
-            cat "$errors" >&2
-            exit 1
           fi
 
           {
             printf 'changed=true\n'
+            printf 'tag=%s\n' "$RELEASE_TAG"
             printf 'image=%s\n' "$image"
             printf 'channel=%s\n' "$channel"
             printf 'fingerprint=%s\n' "$fingerprint"
@@ -76,7 +85,7 @@ jobs:
           IMAGE: ${{ steps.inputs.outputs.image }}
           CHANNEL: ${{ steps.inputs.outputs.channel }}
           FINGERPRINT: ${{ steps.inputs.outputs.fingerprint }}
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_TAG: ${{ steps.inputs.outputs.tag }}
         run: |
           docker buildx create --driver docker-container --use
           docker buildx build --push \
