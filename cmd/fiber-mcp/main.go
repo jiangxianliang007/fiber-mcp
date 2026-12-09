@@ -30,6 +30,13 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	// Log node names only. Upstream addresses and credentials stay in the configuration.
+	nodeNames := make([]string, 0, len(config.Nodes))
+	for _, node := range config.Nodes {
+		nodeNames = append(nodeNames, node.Name)
+	}
+	log.Printf("Fiber MCP configuration loaded: node_count=%d nodes=%q rpc_timeout=%s", len(nodeNames), nodeNames, config.RPCTimeout)
+
 	server := &http.Server{
 		Addr:              config.Listen,
 		Handler:           handler,
@@ -52,6 +59,7 @@ func main() {
 			log.Fatal(err)
 		}
 	case <-ctx.Done():
+		log.Print("Fiber MCP shutting down")
 		shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		if err := server.Shutdown(shutdown); err != nil {

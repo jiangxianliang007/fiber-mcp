@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"regexp"
 	"strconv"
 	"strings"
@@ -71,12 +72,18 @@ func (d *diagnostics) call(ctx context.Context, name string, rpcMethod method, p
 	result, err := d.rpc.call(ctx, name, rpcMethod, params)
 	if index, found := d.rpc.config.names[name]; found {
 		node := d.rpc.config.Nodes[index].Name
+		elapsed := time.Since(start)
 		outcome := "success"
 		if err != nil {
 			outcome = "error"
+			log.Printf("Fiber RPC node=%q method=%s outcome=%s duration=%s error=%q",
+				node, rpcMethod, outcome, elapsed.Round(time.Microsecond), err)
+		} else {
+			log.Printf("Fiber RPC node=%q method=%s outcome=%s duration=%s",
+				node, rpcMethod, outcome, elapsed.Round(time.Microsecond))
 		}
 		d.requests.WithLabelValues(node, string(rpcMethod), outcome).Inc()
-		d.duration.WithLabelValues(node, string(rpcMethod)).Observe(time.Since(start).Seconds())
+		d.duration.WithLabelValues(node, string(rpcMethod)).Observe(elapsed.Seconds())
 	}
 	return result, err
 }

@@ -4,8 +4,10 @@ import (
 	"crypto/sha256"
 	"crypto/subtle"
 	"errors"
+	"log"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/prometheus/client_golang/prometheus"
@@ -30,7 +32,15 @@ func NewHandler(config Config, token string) (http.Handler, error) {
 	})
 
 	mux := http.NewServeMux()
-	mux.Handle("/mcp", authorize(token, http.NewCrossOriginProtection().Handler(stream)))
+	mcpHandler := authorize(token, http.NewCrossOriginProtection().Handler(stream))
+	mux.HandleFunc("/mcp", func(w http.ResponseWriter, r *http.Request) {
+		start := time.Now()
+		defer func() {
+			log.Printf("MCP request method=%q path=/mcp remote=%q duration=%s",
+				r.Method, r.RemoteAddr, time.Since(start).Round(time.Microsecond))
+		}()
+		mcpHandler.ServeHTTP(w, r)
+	})
 	mux.Handle("GET /metrics", authorize(token, promhttp.HandlerFor(registry, promhttp.HandlerOpts{})))
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
