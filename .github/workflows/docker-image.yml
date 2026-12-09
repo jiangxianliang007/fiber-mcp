@@ -1,6 +1,17 @@
 name: Publish Docker image
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/docker-image.yml
+      - Dockerfile
+      - .dockerignore
+      - go.mod
+      - go.sum
+      - 'cmd/**'
+      - 'internal/**'
+      - '!**/*_test.go'
   release:
     types: [published]
   workflow_dispatch:
@@ -38,7 +49,7 @@ jobs:
           PRERELEASE: ${{ github.event.release.prerelease }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
-          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+          if [[ "$GITHUB_EVENT_NAME" != release ]]; then
             RELEASE_TAG="sha-${GITHUB_SHA:0:12}"
           fi
 
@@ -55,14 +66,17 @@ jobs:
 
           fingerprint=$(git ls-files --stage -- .dockerignore Dockerfile go.mod go.sum cmd internal \
             ':(exclude,glob)**/*_test.go' | sha256sum | cut -d ' ' -f 1)
-          if [[ "$GITHUB_EVENT_NAME" == release ]]; then
+          if [[ "$GITHUB_EVENT_NAME" != workflow_dispatch ]]; then
             errors=$(mktemp)
             trap 'rm -f "$errors"' EXIT
 
             if manifest=$(docker buildx imagetools inspect --raw "$image:$channel" 2>"$errors"); then
               previous=$(jq -r '.annotations["io.github.fiber-mcp.build-inputs"] // ""' <<< "$manifest")
               if [[ "$fingerprint" == "$previous" ]]; then
-                echo "Docker build inputs are unchanged for $image:$channel. Skipping publication."
+                echo "Docker build inputs are unchanged for $image:$channel. Skipping build."
+              if [[ "$GITHUB_EVENT_NAME" == release ]]; then
+                docker buildx imagetools create --tag "$image:$RELEASE_TAG" "$image:$channel"
+              fi
                 exit 0
               fi
             elif ! grep -Eiq 'manifest unknown|name unknown|not found' "$errors"; then
