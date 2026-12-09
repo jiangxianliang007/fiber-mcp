@@ -71,7 +71,9 @@ claude mcp add-json --scope local fiber-mcp \
 claude mcp list
 ```
 
-### Codex CLI
+### Codex CLI（终端）
+
+ChatGPT 网页端的自定义 MCP 配置界面没有固定 Bearer token 的入口。以下配置供终端里的 Codex CLI 使用。
 
 在 `~/.codex/config.toml` 中加入以下配置，并在启动 Codex 的环境里设置 `FIBER_MCP_TOKEN`。
 
