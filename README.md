@@ -104,9 +104,9 @@ bearer_token_env_var = "FIBER_MCP_TOKEN"
 
 ### 使用示例
 
-> Use the `fiber-mcp` MCP server. Call `list_nodes` to discover configured nodes, then call `node_info` for `mainnet-public-1` and report its Fiber version and public key.
+> 请使用 `fiber-mcp` MCP 服务。先调用 `list_nodes` 列出已配置的节点，再调用 `node_info`，查询 `mainnet-public-1` 的 Fiber 版本和公钥。
 
-> Use the `fiber-mcp` MCP server to troubleshoot channel opening on `mainnet-public-1`. Call `list_peers` for that node, then call `list_channels` with `only_pending=true`. Report the connected peers and each pending channel's ID, status, and counterparty public key.
+> 请使用 `fiber-mcp` MCP 服务排查 `mainnet-public-1` 的通道开通问题。先调用 `list_peers` 查看当前连接的对端，再调用 `list_channels`，传入 `only_pending=true`，列出待开通通道的 ID、状态和对端公钥。
 
 ## 工具
 
