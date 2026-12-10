@@ -73,11 +73,16 @@ jobs:
             if manifest=$(docker buildx imagetools inspect --raw "$image:$channel" 2>"$errors"); then
               previous=$(jq -r '.annotations["io.github.fiber-mcp.build-inputs"] // ""' <<< "$manifest")
               if [[ "$fingerprint" == "$previous" ]]; then
-                echo "Docker build inputs are unchanged for $image:$channel. Skipping build."
-              if [[ "$GITHUB_EVENT_NAME" == release ]]; then
-                docker buildx imagetools create --tag "$image:$RELEASE_TAG" "$image:$channel"
-              fi
-                exit 0
+                if [[ "$GITHUB_EVENT_NAME" != release ]]; then
+                  echo "Docker build inputs are unchanged for $image:$channel. Skipping build."
+                  exit 0
+                fi
+                previous_version=$(jq -r '.annotations["org.opencontainers.image.version"] // ""' <<< "$manifest")
+                if [[ "$previous_version" == "$RELEASE_TAG" ]]; then
+                  docker buildx imagetools create --tag "$image:$RELEASE_TAG" "$image:$channel"
+                  exit 0
+                fi
+                echo "Building $RELEASE_TAG with its release version embedded."
               fi
             elif ! grep -Eiq 'manifest unknown|name unknown|not found' "$errors"; then
               cat "$errors" >&2
@@ -104,10 +109,12 @@ jobs:
           docker buildx create --driver docker-container --use
           docker buildx build --push \
             --platform linux/amd64,linux/arm64 \
+            --build-arg "FIBER_MCP_VERSION=$RELEASE_TAG" \
             --tag "$IMAGE:$RELEASE_TAG" \
             --tag "$IMAGE:$CHANNEL" \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" \
             --label "org.opencontainers.image.version=$RELEASE_TAG" \
             --annotation "index:io.github.fiber-mcp.build-inputs=$FINGERPRINT" \
+            --annotation "index:org.opencontainers.image.version=$RELEASE_TAG" \
             .

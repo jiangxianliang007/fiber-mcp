@@ -4,10 +4,12 @@ import (
 	"context"
 	"errors"
 	"flag"
+	"fmt"
 	"log"
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -17,7 +19,14 @@ import (
 func main() {
 	configPath := flag.String("config", "config.yaml", "Path to the YAML config file")
 	listen := flag.String("listen", "", "Override the listen address in YAML")
+	tokenFile := flag.String("token-file", "", "Read the MCP Bearer token from a file instead of FIBER_MCP_TOKEN")
+	showVersion := flag.Bool("version", false, "Print the version and exit")
 	flag.Parse()
+
+	if *showVersion {
+		fmt.Printf("fiber-mcp %s\n", fiber.Version)
+		return
+	}
 
 	config, err := fiber.ReadConfig(*configPath)
 	if err != nil {
@@ -26,7 +35,15 @@ func main() {
 	if *listen != "" {
 		config.Listen = *listen
 	}
-	handler, err := fiber.NewHandler(config, os.Getenv("FIBER_MCP_TOKEN"))
+	token := os.Getenv("FIBER_MCP_TOKEN")
+	if *tokenFile != "" {
+		contents, err := os.ReadFile(*tokenFile)
+		if err != nil {
+			log.Fatalf("read MCP token file: %v", err)
+		}
+		token = strings.TrimSpace(string(contents))
+	}
+	handler, err := fiber.NewHandler(config, token)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -50,7 +67,7 @@ func main() {
 
 	serveErr := make(chan error, 1)
 	go func() {
-		log.Printf("Fiber MCP listening on %s", config.Listen)
+		log.Printf("Fiber MCP listening on %s (version=%s)", config.Listen, fiber.Version)
 		serveErr <- server.ListenAndServe()
 	}()
 	select {

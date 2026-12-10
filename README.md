@@ -100,6 +100,24 @@ FIBER_MCP_TOKEN=$(openssl rand -hex 32) &&
   ./fiber-mcp -config config.yaml
 ```
 
+### 命令行参数
+
+| 参数 | 用途 |
+| --- | --- |
+| `--version` | 查看版本。Release 构建显示版本标签，本机普通编译显示 `dev`。 |
+| `--help` | 查看命令行参数。 |
+| `--config <路径>` | 读取 YAML 节点配置，默认为 `config.yaml`。 |
+| `--listen <地址:端口>` | 覆盖 YAML 的 `listen`。在 Compose 中修改宿主机端口请用 `FIBER_MCP_PORT`。 |
+| `--token-file <路径>` | 从文件读取 MCP 入口 token。指定后优先于 `FIBER_MCP_TOKEN`。 |
+
+`--version` 和 `--help` 可在部署前运行。使用 token 文件时，只写入 token 本身，将文件权限设为 `600`，再启动：
+
+```bash
+./fiber-mcp --config config.yaml --token-file /path/to/fiber-mcp.token
+```
+
+每个 Fiber 节点的 Biscuit token 仍通过 `config.yaml` 的 `token_env` 引用。查看 Compose 镜像的版本可执行 `docker compose run --rm --no-deps fiber-mcp --version`。
+
 ## 接入 AI Agent
 
 使用 **Streamable HTTP** 连接 `http://127.0.0.1:8765/mcp`，鉴权使用 `Authorization: Bearer <FIBER_MCP_TOKEN>`。客户端在其他主机或容器内运行时，填该客户端能访问的 MCP 地址。

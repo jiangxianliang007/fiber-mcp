@@ -14,13 +14,16 @@ import (
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
 
+// Version is set by the linker for release and container builds.
+var Version = "dev"
+
 func NewHandler(config Config, token string) (http.Handler, error) {
 	if !bearer.MatchString(token) {
-		return nil, errors.New("set FIBER_MCP_TOKEN to a valid Bearer token")
+		return nil, errors.New("set FIBER_MCP_TOKEN or use --token-file with a valid Bearer token")
 	}
 	registry := prometheus.NewRegistry()
 	diagnostics := newDiagnostics(config, registry)
-	server := mcp.NewServer(&mcp.Implementation{Name: "fiber-mcp", Version: "0.1.0"}, &mcp.ServerOptions{
+	server := mcp.NewServer(&mcp.Implementation{Name: "fiber-mcp", Version: Version}, &mcp.ServerOptions{
 		Instructions: "Call list_nodes to find a configured node. Specify its name in every diagnostic query.",
 	})
 	diagnostics.register(server)
