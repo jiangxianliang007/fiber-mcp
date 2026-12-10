@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -112,6 +113,7 @@ func (d *diagnostics) register(server *mcp.Server) {
 		}
 		return result, nil
 	})
+	addTool(server, "check_nodes", "Check node_info across all configured Fiber nodes. Reports RPC status, latency and version per node.", d.checkNodes)
 	addTool(server, string(nodeInfo), "Check the selected node RPC and read its version, public key, and features.", func(ctx context.Context, args nodeArgs) (rpcResult, error) {
 		return d.call(ctx, args.Node, nodeInfo, nil)
 	})
@@ -124,6 +126,73 @@ func (d *diagnostics) register(server *mcp.Server) {
 	addTool(server, string(getPayment), "Look up a local payment's status, route, and failure details by payment hash.", d.payment)
 	addTool(server, string(listPayments), "Page through local payments, optionally filtered by status. Pass last_cursor as after.", d.payments)
 	addTool(server, string(getInvoice), "Read local invoice status, currency, and amount by payment hash.", d.invoice)
+}
+
+type nodeCheck struct {
+	Name       string   `json:"name"`
+	Status     string   `json:"status"`
+	DurationMS *float64 `json:"duration_ms,omitempty"`
+	Version    string   `json:"version,omitempty"`
+	Error      string   `json:"error,omitempty"`
+}
+
+type nodeChecks struct {
+	Nodes      []nodeCheck `json:"nodes"`
+	Total      int         `json:"total"`
+	Reachable  int         `json:"reachable"`
+	Failed     int         `json:"failed"`
+	NotChecked int         `json:"not_checked"`
+}
+
+func (d *diagnostics) checkNodes(ctx context.Context, _ struct{}) (nodeChecks, error) {
+	nodes := d.rpc.config.Nodes
+	checks := nodeChecks{Total: len(nodes), Nodes: make([]nodeCheck, len(nodes))}
+	ctx, cancel := context.WithTimeout(ctx, d.rpc.config.RPCTimeout)
+	defer cancel()
+
+	workers := min(4, len(nodes))
+	var wg sync.WaitGroup
+	for worker := range workers {
+		wg.Go(func() {
+			for i := worker; i < len(nodes); i += workers {
+				check := nodeCheck{Name: nodes[i].Name}
+				if ctx.Err() != nil {
+					check.Status = "not_checked"
+					check.Error = "batch deadline reached before this node was checked"
+					checks.Nodes[i] = check
+					continue
+				}
+
+				start := time.Now()
+				result, err := d.call(ctx, check.Name, nodeInfo, nil)
+				elapsed := float64(time.Since(start).Microseconds()) / 1000
+				check.DurationMS = &elapsed
+				if err != nil {
+					check.Status = "error"
+					check.Error = err.Error()
+				} else {
+					check.Status = "ok"
+					if version, found := result.Result["version"]; found {
+						_ = json.Unmarshal(version, &check.Version)
+					}
+				}
+				checks.Nodes[i] = check
+			}
+		})
+	}
+	wg.Wait()
+
+	for _, check := range checks.Nodes {
+		switch check.Status {
+		case "ok":
+			checks.Reachable++
+		case "error":
+			checks.Failed++
+		case "not_checked":
+			checks.NotChecked++
+		}
+	}
+	return checks, nil
 }
 
 func (d *diagnostics) channels(ctx context.Context, args channelArgs) (rpcResult, error) {

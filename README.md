@@ -2,6 +2,14 @@
 
 用于 Nervos Fiber 节点排障的只读 MCP 服务。使用 Go 和官方 MCP Go SDK，提供 Streamable HTTP。
 
+## 快速开始
+
+1. 选择 [Docker Compose](#docker-compose) 或 [下载二进制](#下载二进制)，准备 `config.yaml` 和 `.env` 后启动。
+2. 按[接入 AI Agent](#接入-ai-agent)配置 `/mcp` 地址和 Bearer token。
+3. 发一条任务来验证节点连通性：
+
+   > 请使用 `fiber-mcp` 调用 `check_nodes`，检查所有已配置节点。按节点列出 RPC 状态、响应耗时和 Fiber 版本，并指出哪些节点没能检查。
+
 ## 查询流程
 
 ```mermaid
@@ -178,6 +186,7 @@ bearer_token_env_var = "FIBER_MCP_TOKEN"
 | 工具 | 用途 |
 | --- | --- |
 | `list_nodes` | 查看已配置的节点名称 |
+| `check_nodes` | 并发查询所有配置节点的 RPC 状态、耗时和版本 |
 | `node_info` | 检查 RPC 响应，查看版本、公钥和特性 |
 | `list_peers` | 查看已连接的对端 |
 | `list_channels` | 查看本地通道，支持对端公钥及待开通、已关闭状态筛选 |
@@ -191,7 +200,7 @@ RPC 定义参考 [Fiber v0.11.0-rc2（预发布）](https://github.com/nervosnet
 
 ## 健康检查和 Prometheus
 
-`GET /healthz` 返回 204，表示 MCP 进程正在提供 HTTP 服务。排查实际 Fiber 节点时，按节点调用 `node_info`。
+`GET /healthz` 返回 204，表示 MCP 进程正在提供 HTTP 服务。使用 `check_nodes` 检查所有已配置节点，或用 `node_info` 检查单个节点。批量检查最多同时查询 4 台，整批共享 `rpc_timeout`。截止前未检查到的节点标为 `not_checked`。
 
 `GET /metrics` 使用和 MCP 入口相同的 Bearer token。镜像部署时可以在 Prometheus 主机上使用凭证文件。
 
