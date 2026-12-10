@@ -71,6 +71,24 @@ docker compose up -d --pull always
 
 Compose 默认使用 `ghcr.io/jiangxianliang007/fiber-mcp:latest`。如需固定版本，在 `.env` 设置 `FIBER_MCP_IMAGE` 为带版本标签的完整镜像地址。
 
+### 下载二进制
+
+在 [GitHub Releases](https://github.com/jiangxianliang007/fiber-mcp/releases) 下载对应平台的压缩包和 `SHA256SUMS`。
+
+| 系统 | x86-64 / Intel | ARM64 / Apple Silicon |
+| --- | --- | --- |
+| Linux | `linux_amd64` | `linux_arm64` |
+| macOS | `darwin_amd64` | `darwin_arm64` |
+
+压缩包包含 `fiber-mcp` 和 `config.example.yaml`。先核对压缩包的 SHA256，再解压，复制 `config.example.yaml` 为 `config.yaml`，按「节点配置」填写实际节点。
+
+首次启动前生成并设置 `FIBER_MCP_TOKEN`，后续启动沿用同一个 token。配置了上游 Biscuit 时，也要导出对应变量。
+
+```bash
+FIBER_MCP_TOKEN=$(openssl rand -hex 32) && export FIBER_MCP_TOKEN
+./fiber-mcp -config config.yaml
+```
+
 ### 本机编译
 
 推荐 Go 1.27.4，最低要求 Go 1.25。配置了上游 Biscuit 时，先导出对应的环境变量。
