@@ -77,7 +77,17 @@ FIBER_MCP_PORT=80
 docker compose up -d --pull always
 ```
 
-Compose 默认使用 `ghcr.io/jiangxianliang007/fiber-mcp:latest`。如需固定版本，在 `.env` 设置 `FIBER_MCP_IMAGE` 为带版本标签的完整镜像地址。
+Compose 默认使用 `ghcr.io/jiangxianliang007/fiber-mcp:latest`。可以在 `.env` 通过 `FIBER_MCP_IMAGE` 指定版本标签。生产部署可以固定镜像 digest。先将 `FIBER_MCP_RELEASE_TAG` 设为目标版本标签，查询多架构镜像的 digest，再将输出的 `sha256:...` 填入 `.env`。
+
+```bash
+docker buildx imagetools inspect ghcr.io/jiangxianliang007/fiber-mcp:$FIBER_MCP_RELEASE_TAG
+```
+
+```dotenv
+FIBER_MCP_IMAGE=ghcr.io/jiangxianliang007/fiber-mcp@sha256:<镜像索引的实际 digest>
+```
+
+更新 `.env` 后，重新运行 `docker compose up -d --pull always`。
 
 ### 下载二进制
 
@@ -215,3 +225,7 @@ scrape_configs:
 ```
 
 `fiber_mcp_rpc_requests_total` 按节点、RPC 方法和结果计数。 `fiber_mcp_rpc_duration_seconds` 记录耗时。按 Prometheus 所在网络换成实际的可达目标地址。
+
+## 许可证
+
+本项目采用 [MIT 许可证](LICENSE)。
