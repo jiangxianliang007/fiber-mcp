@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/prometheus/client_golang/prometheus"
 )
 
 const (
@@ -223,7 +224,9 @@ func TestStreamableHTTPDiagnostics(t *testing.T) {
 			t.Fatalf("%s accepted invalid arguments", tool)
 		}
 	}
-	if _, err := newRPCClient(config).call(ctx, "mainnet-public-1", "send_payment", nil); err == nil {
+	diagnostics := newDiagnostics(config, prometheus.NewRegistry())
+	diagnostics.register(mcp.NewServer(&mcp.Implementation{Name: "test"}, nil))
+	if _, err := diagnostics.rpc.call(ctx, "mainnet-public-1", "send_payment", nil); err == nil {
 		t.Fatal("RPC allowlist accepted a write method")
 	}
 	if len(calls) != 0 {
@@ -320,7 +323,9 @@ func TestFiberRPCAuthorizationRejection(t *testing.T) {
 	}))
 	defer upstream.Close()
 
-	rpc := newRPCClient(testConfig(t, upstream.URL))
+	diagnostics := newDiagnostics(testConfig(t, upstream.URL), prometheus.NewRegistry())
+	diagnostics.register(mcp.NewServer(&mcp.Implementation{Name: "test"}, nil))
+	rpc := diagnostics.rpc
 	_, err := rpc.call(context.Background(), "mainnet-public-1", listChannels, map[string]any{})
 	const want = "mainnet-public-1/list_channels: upstream authorization failed (-32999)"
 	if err == nil || err.Error() != want {
