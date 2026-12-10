@@ -121,6 +121,8 @@ func (client *rpcClient) call(ctx context.Context, name string, rpcMethod method
 	if reply.Error != nil && reply.Error.Code != nil && reply.Result == nil {
 		description := "RPC error"
 		switch *reply.Error.Code {
+		case -32999:
+			description = "upstream authorization failed"
 		case -32601:
 			description = "method unavailable"
 		case -32602:
@@ -137,6 +139,9 @@ func (client *rpcClient) call(ctx context.Context, name string, rpcMethod method
 }
 
 func upstreamFailure(label string, err error) error {
+	if errors.Is(err, context.DeadlineExceeded) {
+		return fmt.Errorf("%s: upstream timed out", label)
+	}
 	var timeout interface{ Timeout() bool }
 	if errors.As(err, &timeout) && timeout.Timeout() {
 		return fmt.Errorf("%s: upstream timed out", label)

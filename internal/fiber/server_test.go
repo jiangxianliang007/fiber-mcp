@@ -134,8 +134,8 @@ func TestStreamableHTTPDiagnostics(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(listing.Tools) != 9 {
-		t.Fatalf("expected 9 tools, got %d", len(listing.Tools))
+	if len(listing.Tools) != 10 {
+		t.Fatalf("expected 10 tools, got %d", len(listing.Tools))
 	}
 	for _, tool := range listing.Tools {
 		if tool.Annotations == nil || !tool.Annotations.ReadOnlyHint {
@@ -258,6 +258,26 @@ func TestStreamableHTTPDiagnostics(t *testing.T) {
 		strings.Contains(string(metrics), upstreamToken) {
 		t.Fatalf("unexpected scrape result: %d", resp.StatusCode)
 	}
+
+	var checks nodeChecks
+	if err := json.Unmarshal([]byte(output(call("check_nodes", nil))), &checks); err != nil {
+		t.Fatal(err)
+	}
+	if checks.Total != 4 || checks.Reachable != 2 || checks.Failed != 2 || checks.NotChecked != 0 {
+		t.Fatalf("unexpected node counts: %+v", checks)
+	}
+	for i, name := range []string{"mainnet-public-1", "testnet-bootnode-1", "redirect", "unavailable"} {
+		got := checks.Nodes[i]
+		if got.Name != name || got.DurationMS == nil {
+			t.Fatalf("unexpected check result: %+v", got)
+		}
+		if i < 2 && (got.Status != "ok" || got.Version != "mock") {
+			t.Fatalf("unexpected successful result: %+v", got)
+		}
+		if i >= 2 && (got.Status != "error" || got.Error == "" || strings.Contains(got.Error, "private-upstream-message")) {
+			t.Fatalf("unexpected failed result: %+v", got)
+		}
+	}
 }
 
 func TestRejectsInvalidCredentialsAndDuplicateAliases(t *testing.T) {
@@ -282,5 +302,28 @@ nodes:
 		if err == nil || !strings.Contains(err.Error(), tc.want) {
 			t.Fatalf("error = %v, want %q", err, tc.want)
 		}
+	}
+}
+
+func TestFiberRPCAuthorizationRejection(t *testing.T) {
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, request *http.Request) {
+		var call rpcRequest
+		if err := json.NewDecoder(request.Body).Decode(&call); err != nil {
+			http.Error(w, "bad request", http.StatusBadRequest)
+			return
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"jsonrpc": "2.0",
+			"id":      call.ID,
+			"error":   map[string]any{"code": -32999, "message": "private-upstream-message"},
+		})
+	}))
+	defer upstream.Close()
+
+	rpc := newRPCClient(testConfig(t, upstream.URL))
+	_, err := rpc.call(context.Background(), "mainnet-public-1", listChannels, map[string]any{})
+	const want = "mainnet-public-1/list_channels: upstream authorization failed (-32999)"
+	if err == nil || err.Error() != want {
+		t.Fatalf("RPC error = %v, want %q", err, want)
 	}
 }
