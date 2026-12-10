@@ -77,17 +77,13 @@ FIBER_MCP_PORT=80
 docker compose up -d --pull always
 ```
 
-Compose 默认使用 `ghcr.io/jiangxianliang007/fiber-mcp:latest`。可以在 `.env` 通过 `FIBER_MCP_IMAGE` 指定版本标签。生产部署可以固定镜像 digest。先将 `FIBER_MCP_RELEASE_TAG` 设为目标版本标签，查询多架构镜像的 digest，再将输出的 `sha256:...` 填入 `.env`。
-
-```bash
-docker buildx imagetools inspect ghcr.io/jiangxianliang007/fiber-mcp:$FIBER_MCP_RELEASE_TAG
-```
+Compose 默认使用 `ghcr.io/jiangxianliang007/fiber-mcp:latest`。要指定版本，在 `.env` 填写对应的镜像 tag。
 
 ```dotenv
-FIBER_MCP_IMAGE=ghcr.io/jiangxianliang007/fiber-mcp@sha256:<镜像索引的实际 digest>
+FIBER_MCP_IMAGE=ghcr.io/jiangxianliang007/fiber-mcp:v0.1.0
 ```
 
-更新 `.env` 后，重新运行 `docker compose up -d --pull always`。
+保存后运行 `docker compose up -d --pull always`。
 
 ### 下载二进制
 
