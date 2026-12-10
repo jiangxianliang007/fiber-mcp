@@ -6,7 +6,9 @@ COPY cmd ./cmd
 COPY internal ./internal
 ARG TARGETOS
 ARG TARGETARCH
-RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -o /out/fiber-mcp ./cmd/fiber-mcp
+ARG FIBER_MCP_VERSION=dev
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath \
+    -ldflags "-X github.com/jiangxianliang007/fiber-mcp/internal/fiber.Version=$FIBER_MCP_VERSION" -o /out/fiber-mcp ./cmd/fiber-mcp
 
 FROM scratch
 COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt

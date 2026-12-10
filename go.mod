@@ -3,6 +3,7 @@ module github.com/jiangxianliang007/fiber-mcp
 go 1.25.0
 
 require (
+	github.com/joho/godotenv v1.5.1
 	github.com/modelcontextprotocol/go-sdk v1.9.0
 	github.com/prometheus/client_golang v1.23.2
 	go.yaml.in/yaml/v3 v3.0.4

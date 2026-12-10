@@ -38,13 +38,14 @@ jobs:
           mkdir -p dist
           package_dir=$(mktemp -d)
           trap 'rm -rf "$package_dir"' EXIT
-          cp config.example.yaml "$package_dir/"
+          cp config.example.yaml .env.example "$package_dir/"
           for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64; do
             os=${target%/*}
             arch=${target#*/}
             archive="fiber-mcp_${RELEASE_TAG}_${os}_${arch}.tar.gz"
-            CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath -o "$package_dir/fiber-mcp" ./cmd/fiber-mcp
-            tar -czf "dist/$archive" -C "$package_dir" fiber-mcp config.example.yaml
+            CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath \
+              -ldflags "-X github.com/jiangxianliang007/fiber-mcp/internal/fiber.Version=$RELEASE_TAG" -o "$package_dir/fiber-mcp" ./cmd/fiber-mcp
+            tar -czf "dist/$archive" -C "$package_dir" fiber-mcp config.example.yaml .env.example
           done
           (cd dist && sha256sum fiber-mcp_*.tar.gz > SHA256SUMS)
 
