@@ -64,7 +64,7 @@ jobs:
             channel=prerelease
           fi
 
-          fingerprint=$(git ls-files --stage -- .dockerignore Dockerfile go.mod go.sum cmd internal \
+          fingerprint=$(git ls-files --stage -- .github/workflows/docker-image.yml .dockerignore Dockerfile go.mod go.sum cmd internal \
             ':(exclude,glob)**/*_test.go' | sha256sum | cut -d ' ' -f 1)
           if [[ "$GITHUB_EVENT_NAME" != workflow_dispatch ]]; then
             errors=$(mktemp)
@@ -109,6 +109,8 @@ jobs:
           docker buildx create --driver docker-container --use
           docker buildx build --push \
             --platform linux/amd64,linux/arm64 \
+            --sbom=true \
+            --provenance=mode=min \
             --build-arg "FIBER_MCP_VERSION=$RELEASE_TAG" \
             --tag "$IMAGE:$RELEASE_TAG" \
             --tag "$IMAGE:$CHANNEL" \
