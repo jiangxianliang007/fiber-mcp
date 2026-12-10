@@ -2,6 +2,23 @@
 
 用于 Nervos Fiber 节点排障的只读 MCP 服务。使用 Go 和官方 MCP Go SDK，提供 Streamable HTTP。
 
+## 查询流程
+
+```mermaid
+sequenceDiagram
+    participant Agent as AI 智能体
+    participant MCP as Fiber MCP
+    participant Fiber as Fiber 节点
+    Agent->>MCP: list_nodes
+    MCP-->>Agent: 返回已配置的节点名称
+    Agent->>MCP: 按节点名称调用查询工具
+    MCP->>Fiber: 转发只读 JSON-RPC 请求
+    Fiber-->>MCP: 返回查询结果
+    MCP-->>Agent: 返回节点名称和结果
+```
+
+智能体通过 Streamable HTTP 访问 `/mcp`，使用 `FIBER_MCP_TOKEN` 鉴权。Fiber MCP 按 `config.yaml` 选择上游节点，需要 Biscuit 鉴权的节点使用各自的 token。
+
 ## 节点配置
 
 ```bash
@@ -39,6 +56,16 @@ nodes:
 ```
 
 如果配置了上游 Biscuit，将对应的环境变量加到 `.env`。节点的 `rpc_url` 填容器可访问的地址。
+
+在 `.env` 中设置 `FIBER_MCP_PORT_MAPPING` 可自定义宿主机绑定地址和端口。格式为 `宿主机IP:宿主机端口:8765`，容器内端口为 `8765`。
+
+| `.env` 设置 | 用途 |
+| --- | --- |
+| `FIBER_MCP_PORT_MAPPING=0.0.0.0:8765:8765` | 默认值，在宿主机所有 IPv4 接口发布 `8765` |
+| `FIBER_MCP_PORT_MAPPING=127.0.0.1:8765:8765` | 只允许本机访问，适合本机反向代理 |
+| `FIBER_MCP_PORT_MAPPING=0.0.0.0:9876:8765` | 发布到宿主机的 `9876` |
+
+修改后执行 `docker compose up -d`。如果改变了宿主机端口，客户端和 Prometheus 也要使用对应的端口。
 
 ```bash
 docker compose up -d --pull always
