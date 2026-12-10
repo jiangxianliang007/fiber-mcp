@@ -102,6 +102,14 @@ func addTool[In, Out any](
 	})
 }
 
+// registerRPC defines both the MCP tool and the corresponding read-only RPC permission.
+func registerRPC[In, Out any](d *diagnostics, server *mcp.Server, method method, description string,
+	handle func(context.Context, In) (Out, error),
+) {
+	addTool(server, string(method), description, handle)
+	d.rpc.allowed[method] = struct{}{}
+}
+
 func (d *diagnostics) register(server *mcp.Server) {
 	type nodeList struct {
 		Nodes []NodeInfo `json:"nodes"`
@@ -114,18 +122,18 @@ func (d *diagnostics) register(server *mcp.Server) {
 		return result, nil
 	})
 	addTool(server, "check_nodes", "Check node_info across all configured Fiber nodes. Reports RPC status, latency and version per node.", d.checkNodes)
-	addTool(server, string(nodeInfo), "Check the selected node RPC and read its version, public key, and features.", func(ctx context.Context, args nodeArgs) (rpcResult, error) {
+	registerRPC(d, server, nodeInfo, "Check the selected node RPC and read its version, public key, and features.", func(ctx context.Context, args nodeArgs) (rpcResult, error) {
 		return d.call(ctx, args.Node, nodeInfo, nil)
 	})
-	addTool(server, string(listPeers), "List connected peers on the selected node.", func(ctx context.Context, args nodeArgs) (rpcResult, error) {
+	registerRPC(d, server, listPeers, "List connected peers on the selected node.", func(ctx context.Context, args nodeArgs) (rpcResult, error) {
 		return d.call(ctx, args.Node, listPeers, nil)
 	})
-	addTool(server, string(listChannels), "Read local channel state, with optional peer and state filters.", d.channels)
-	addTool(server, string(graphNodes), "Page through public nodes in the selected node's graph. Pass last_cursor as after.", d.graph(graphNodes))
-	addTool(server, string(graphChannels), "Page through public channels in the selected node's graph. Pass last_cursor as after.", d.graph(graphChannels))
-	addTool(server, string(getPayment), "Look up a local payment's status, route, and failure details by payment hash.", d.payment)
-	addTool(server, string(listPayments), "Page through local payments, optionally filtered by status. Pass last_cursor as after.", d.payments)
-	addTool(server, string(getInvoice), "Read local invoice status, currency, and amount by payment hash.", d.invoice)
+	registerRPC(d, server, listChannels, "Read local channel state, with optional peer and state filters.", d.channels)
+	registerRPC(d, server, graphNodes, "Page through public nodes in the selected node's graph. Pass last_cursor as after.", d.graph(graphNodes))
+	registerRPC(d, server, graphChannels, "Page through public channels in the selected node's graph. Pass last_cursor as after.", d.graph(graphChannels))
+	registerRPC(d, server, getPayment, "Look up a local payment's status, route, and failure details by payment hash.", d.payment)
+	registerRPC(d, server, listPayments, "Page through local payments, optionally filtered by status. Pass last_cursor as after.", d.payments)
+	registerRPC(d, server, getInvoice, "Read local invoice status, currency, and amount by payment hash.", d.invoice)
 }
 
 type nodeCheck struct {

@@ -27,9 +27,10 @@ const (
 )
 
 type rpcClient struct {
-	config Config
-	client *http.Client
-	id     atomic.Uint64
+	config  Config
+	allowed map[method]struct{}
+	client  *http.Client
+	id      atomic.Uint64
 }
 
 type rpcResult struct {
@@ -57,7 +58,8 @@ func newRPCClient(config Config) *rpcClient {
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	transport.Proxy = nil
 	return &rpcClient{
-		config: config,
+		config:  config,
+		allowed: make(map[method]struct{}),
 		client: &http.Client{
 			Transport: transport,
 			Timeout:   config.RPCTimeout,
@@ -69,9 +71,7 @@ func newRPCClient(config Config) *rpcClient {
 }
 
 func (client *rpcClient) call(ctx context.Context, name string, rpcMethod method, params any) (rpcResult, error) {
-	switch rpcMethod {
-	case nodeInfo, listPeers, listChannels, graphNodes, graphChannels, getPayment, listPayments, getInvoice:
-	default:
+	if _, allowed := client.allowed[rpcMethod]; !allowed {
 		return rpcResult{}, errors.New("RPC method is outside the read-only allowlist")
 	}
 	index, ok := client.config.names[name]
