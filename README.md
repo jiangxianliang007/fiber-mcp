@@ -2,6 +2,23 @@
 
 用于 Nervos Fiber 节点排障的只读 MCP 服务。使用 Go 和官方 MCP Go SDK，提供 Streamable HTTP。
 
+## 查询流程
+
+```mermaid
+sequenceDiagram
+    participant Agent as AI 智能体
+    participant MCP as Fiber MCP
+    participant Fiber as Fiber 节点
+    Agent->>MCP: list_nodes
+    MCP-->>Agent: 返回已配置的节点名称
+    Agent->>MCP: 按节点名称调用查询工具
+    MCP->>Fiber: 转发只读 JSON-RPC 请求
+    Fiber-->>MCP: 返回查询结果
+    MCP-->>Agent: 返回节点名称和结果
+```
+
+智能体通过 Streamable HTTP 访问 `/mcp`，使用 `FIBER_MCP_TOKEN` 鉴权。Fiber MCP 按 `config.yaml` 选择上游节点，需要 Biscuit 鉴权的节点使用各自的 token。
+
 ## 节点配置
 
 ```bash
@@ -39,6 +56,14 @@ nodes:
 ```
 
 如果配置了上游 Biscuit，将对应的环境变量加到 `.env`。节点的 `rpc_url` 填容器可访问的地址。
+
+宿主机默认监听 `8765`，容器端口固定为 `8765`。如需使用其他端口，只在 `.env` 填写宿主机端口。
+
+```dotenv
+FIBER_MCP_PORT=80
+```
+
+改成 `80` 后，客户端使用 `http://宿主机地址/mcp`。如果改成其他非默认 HTTP 端口，请在客户端和 Prometheus 的地址中写上对应端口。
 
 ```bash
 docker compose up -d --pull always
