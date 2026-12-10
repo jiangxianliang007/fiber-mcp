@@ -83,7 +83,7 @@ Compose 默认使用 `ghcr.io/jiangxianliang007/fiber-mcp:latest`。要指定版
 FIBER_MCP_IMAGE=ghcr.io/jiangxianliang007/fiber-mcp:v0.1.0
 ```
 
-保存后运行 `docker compose up -d --pull always`。如果部署流程要求始终使用完全相同的镜像内容，也可以将镜像地址写成 `ghcr.io/jiangxianliang007/fiber-mcp@sha256:…`。
+保存后运行 `docker compose up -d --pull always`。
 
 ### 下载二进制
 
