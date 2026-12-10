@@ -57,15 +57,13 @@ nodes:
 
 如果配置了上游 Biscuit，将对应的环境变量加到 `.env`。节点的 `rpc_url` 填容器可访问的地址。
 
-在 `.env` 中设置 `FIBER_MCP_PORT_MAPPING` 可自定义宿主机绑定地址和端口。格式为 `宿主机IP:宿主机端口:8765`，容器内端口为 `8765`。
+宿主机默认监听 `8765`，容器端口固定为 `8765`。如需使用其他端口，只在 `.env` 填写宿主机端口。
 
-| `.env` 设置 | 用途 |
-| --- | --- |
-| `FIBER_MCP_PORT_MAPPING=0.0.0.0:8765:8765` | 默认值，在宿主机所有 IPv4 接口发布 `8765` |
-| `FIBER_MCP_PORT_MAPPING=127.0.0.1:8765:8765` | 只允许本机访问，适合本机反向代理 |
-| `FIBER_MCP_PORT_MAPPING=0.0.0.0:9876:8765` | 发布到宿主机的 `9876` |
+```dotenv
+FIBER_MCP_PORT=80
+```
 
-修改后执行 `docker compose up -d`。如果改变了宿主机端口，客户端和 Prometheus 也要使用对应的端口。
+改成 `80` 后，客户端使用 `http://宿主机地址/mcp`。如果改成其他非默认 HTTP 端口，请在客户端和 Prometheus 的地址中写上对应端口。
 
 ```bash
 docker compose up -d --pull always

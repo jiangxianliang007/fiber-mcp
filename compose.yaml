@@ -5,6 +5,6 @@ services:
     env_file: .env
     command: ["-config", "/etc/fiber-mcp/config.yaml", "-listen", "0.0.0.0:8765"]
     ports:
-      - "${FIBER_MCP_PORT_MAPPING:-0.0.0.0:8765:8765}"
+      - "0.0.0.0:${FIBER_MCP_PORT:-8765}:8765"
     volumes:
       - ./config.yaml:/etc/fiber-mcp/config.yaml:ro
