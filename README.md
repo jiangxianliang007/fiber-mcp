@@ -5,7 +5,7 @@
 ## 快速开始
 
 1. 选择 [Docker Compose](#docker-compose) 或 [下载二进制](#下载二进制)，准备 `config.yaml` 和 `.env` 后启动。
-2. 按[接入 AI Agent](#接入-ai-agent)配置 `/mcp` 地址和 Bearer token。
+2. 按 [接入 AI Agent](#接入-ai-agent) 配置 `/mcp` 地址和 Bearer token。
 3. 发一条任务来验证节点连通性：
 
    > 请使用 `fiber-mcp` 调用 `check_nodes`，检查所有已配置节点。按节点列出 RPC 状态、响应耗时和 Fiber 版本，并指出哪些节点没能检查。
