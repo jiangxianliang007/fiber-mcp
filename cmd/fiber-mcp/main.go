@@ -9,11 +9,13 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strings"
 	"syscall"
 	"time"
 
 	"github.com/jiangxianliang007/fiber-mcp/internal/fiber"
+	"github.com/joho/godotenv"
 )
 
 func main() {
@@ -26,6 +28,11 @@ func main() {
 	if *showVersion {
 		fmt.Printf("fiber-mcp %s\n", fiber.Version)
 		return
+	}
+
+	envPath := filepath.Join(filepath.Dir(*configPath), ".env")
+	if err := godotenv.Load(envPath); err != nil && !errors.Is(err, os.ErrNotExist) {
+		log.Fatalf("cannot load %q: check file permissions and dotenv syntax", envPath)
 	}
 
 	config, err := fiber.ReadConfig(*configPath)

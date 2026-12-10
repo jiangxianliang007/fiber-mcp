@@ -80,24 +80,26 @@ Compose 默认使用 `ghcr.io/jiangxianliang007/fiber-mcp:latest`。如需固定
 | Linux | `linux_amd64` | `linux_arm64` |
 | macOS | `darwin_amd64` | `darwin_arm64` |
 
-压缩包包含 `fiber-mcp` 和 `config.example.yaml`。先核对压缩包的 SHA256，再解压，复制 `config.example.yaml` 为 `config.yaml`，按「节点配置」填写实际节点。
+校验并解压后，将 `config.example.yaml` 复制为 `config.yaml`，将 `.env.example` 复制为同目录的 `.env`。
 
-首次启动前生成并设置 `FIBER_MCP_TOKEN`，后续启动沿用同一个 token。配置了上游 Biscuit 时，也要导出对应变量。
+- 在 `config.yaml` 填节点地址。使用 Biscuit 的节点填写 `token_env`。
+- 在 `.env` 填 `FIBER_MCP_TOKEN`。首次部署可运行 `openssl rand -hex 32` 生成入口 token。上游 Biscuit token 也填在 `.env`，变量名与节点的 `token_env` 一致。
+
+准备好两个文件后，执行：
 
 ```bash
-FIBER_MCP_TOKEN=$(openssl rand -hex 32) && export FIBER_MCP_TOKEN
-./fiber-mcp -config config.yaml
+./fiber-mcp
 ```
+
+程序会自动读取 `config.yaml` 同目录下的 `.env`。已经设置的环境变量优先。
 
 ### 本机编译
 
-推荐 Go 1.27.4，最低要求 Go 1.25。配置了上游 Biscuit 时，先导出对应的环境变量。
+推荐 Go 1.27.4，最低要求 Go 1.25。编译前按上面的步骤准备 `config.yaml` 和 `.env`。
 
 ```bash
-FIBER_MCP_TOKEN=$(openssl rand -hex 32) &&
-  export FIBER_MCP_TOKEN &&
-  go build -o fiber-mcp ./cmd/fiber-mcp &&
-  ./fiber-mcp -config config.yaml
+go build -o fiber-mcp ./cmd/fiber-mcp
+./fiber-mcp
 ```
 
 ### 命令行参数
